@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PHẦN MỀM QUÉT MÃ NGUỒN ĐẠI LÝ</title> 
+    <style>
+        :root {
+            --glow-main: #ff3131; 
+            --glow-error: #ff0000;
+            --glow-process: #ffcc00;
+            --bg-dark: #0a0000;
+            --accent-red: #8b0000;
+        }
+
+        body {
+            background-color: #000;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            background: radial-gradient(circle, #200000 0%, #000000 100%);
+        }
+
+        canvas {
+            position: absolute;
+            top: 0; left: 0;
+            z-index: 1;
+            opacity: 0.3;
+        }
+
+        .container {
+            position: relative;
+            width: 450px;
+            padding: 30px;
+            background: rgba(15, 0, 0, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            z-index: 10;
+            border: 2px solid var(--current-glow, var(--glow-main));
+            box-shadow: 0 0 40px rgba(255, 0, 0, 0.2);
+            transition: all 0.5s ease;
+            text-align: center;
+        }
+
+        .header-title {
+            color: #fff;
+            text-transform: uppercase;
+            font-weight: 900;
+            font-size: 1.4rem;
+            margin-bottom: 25px;
+            text-shadow: 2px 2px 4px #000, 0 0 15px var(--glow-main);
+            letter-spacing: 1px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-box {
+            width: 100%;
+            padding: 15px;
+            background: #1a0000;
+            border: 1px solid var(--accent-red);
+            color: #fff;
+            font-size: 0.9rem;
+            border-radius: 8px;
+            outline: none;
+            box-sizing: border-box;
+            transition: 0.3s;
+        }
+
+        .input-box:focus {
+            border-color: var(--glow-main);
+            box-shadow: 0 0 10px rgba(255, 49, 49, 0.5);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(180deg, #ff4b4b 0%, #8b0000 100%);
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            margin-top: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            transition: 0.3s;
+        }
+
+        .btn:hover {
+            transform: scale(1.02);
+            filter: brightness(1.2);
+        }
+
+        .status-icon {
+            font-size: 50px;
+            margin-bottom: 15px;
+            display: inline-block;
+            width: 80px;
+            height: 80px;
+            line-height: 80px;
+            background: var(--glow-main);
+            border-radius: 50%;
+            color: #fff;
+            box-shadow: 0 0 20px var(--glow-main);
+        }
+
+        #log-area {
+            display: none;
+            width: 100%;
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+            max-height: 150px;
+            overflow: hidden;
+            margin-top: 20px;
+            color: var(--glow-main);
+            text-align: left;
+        }
+
+        .result-screen { display: none; }
+        
+        .status-tag {
+            font-size: 1.1rem;
+            font-weight: bold;
+            padding: 12px;
+            margin-bottom: 20px;
+            background: #ff3131;
+            color: #fff;
+            border-radius: 50px;
+            text-transform: uppercase;
+        }
+
+        .yellow-tag { background: #ffcc00; color: #000; }
+        .green-tag { background: #28a745; color: #fff; }
+
+        @keyframes shake { 0% { transform: translate(1px, 1px); } 50% { transform: translate(-2px, -1px); } 100% { transform: translate(0, 0); } }
+        .blink { animation: blinker 0.8s linear infinite; }
+        @keyframes blinker { 50% { opacity: 0.5; } }
+    </style>
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+
+<div class="container" id="app-container">
+    <div id="screen-input">
+        <div class="header-title">PHẦN MỀM QUÉT MÃ NGUỒN ĐẠI LÝ</div>
+        <div class="input-group">
+            <input type="text" id="username" class="input-box" placeholder="NHẬP TÊN TÀI KHOẢN..." autocomplete="off">
+        </div>
+        <div class="input-group">
+            <input type="text" id="link-code" class="input-box" placeholder="NHẬP MÃ LIÊN KẾT (NẾU CÓ)..." autocomplete="off">
+        </div>
+        <button class="btn" onclick="startStage1()">KIỂM TRA NGAY</button>
+    </div>
+
+    <div id="log-area"></div>
+
+    <div id="res-clean" class="result-screen">
+        <div class="status-icon">✓</div>
+        <div class="status-tag green-tag">HỆ THỐNG AN TOÀN</div>
+        <p>Tài khoản <b class="display-user"></b> không phát hiện mã độc.<br>Bạn có thể yên tâm sử dụng.</p>
+        <button class="btn" onclick="location.reload()">QUAY LẠI</button>
+    </div>
+
+    <div id="res-infected" class="result-screen">
+        <div class="status-icon">✕</div>
+        <div class="status-tag yellow-tag blink">ĐÃ CHECK XONG</div>
+        <p style="color:#ffcc00; font-weight:bold;">TÀI KHOẢN DÍNH MÃ ĐẠI LÝ CẤP 3</p>
+        <p>Phát hiện mã ẩn trên tài khoản <b class="display-user"></b>.</p>
+        <button class="btn" onclick="startStage2Delete()">VUI LÒNG HUỶ</button>
+    </div>
+
+    <div id="res-success" class="result-screen">
+        <div class="status-icon">✓</div>
+        <div class="status-tag green-tag">HUỶ MÃ THÀNH CÔNG</div>
+        <p>Mã đại lý trên tài khoản <b class="display-user"></b> đã được loại bỏ 100%.</p>
+        <button class="btn" onclick="location.reload()">HOÀN TẤT</button>
+    </div>
+
+    <div id="res-fatal" class="result-screen">
+        <div class="status-icon">!</div>
+        <div class="status-tag blink">LỖI TRUY CẬP</div>
+        <p>Tài khoản <b class="display-user"></b> dính mã Link Đại Lý Cấp Cao.<br>Hệ thống không đủ quyền hạn để can thiệp!</p>
+        <button class="btn" onclick="location.reload()">THOÁT</button>
+    </div>
+</div>
+
+<script>
+    // Matrix effect với màu đỏ
+    const canvas = document.getElementById('matrix');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+    const letters = "010101010101";
+    const fontSize = 16;
+    const columns = canvas.width / fontSize;
+    const drops = Array(Math.floor(columns)).fill(1);
+
+    function drawMatrix() {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#440000";
+        ctx.font = fontSize + "px arial";
+        for (let i = 0; i < drops.length; i++) {
+            const text = letters[Math.floor(Math.random() * letters.length)];
+            ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+            if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+            drops[i]++;
+        }
+    }
+    setInterval(drawMatrix, 50);
+
+    let currentUser = "";
+    let spaceCount = 0;
+
+    async function startStage1() {
+        const user = document.getElementById('username').value;
+        if (!user.trim()) return alert("VUI LÒNG NHẬP THÔNG TIN!");
+        
+        currentUser = user.trim();
+        spaceCount = (user.split(" ").length - 1); 
+
+        document.getElementById('screen-input').style.display = 'none';
+        const logArea = document.getElementById('log-area');
+        logArea.style.display = 'block';
+
+        const checkLogs = [
+            ">> ĐANG KẾT NỐI CƠ SỞ DỮ LIỆU...",
+            ">> QUÉT CHỮ KÝ SỐ: " + currentUser,
+            ">> PHÂN TÍCH NGUỒN GỐC TÀI KHOẢN...",
+            ">> PHÁT HIỆN DẤU VẾT LIÊN KẾT...",
+            ">> TRUY XUẤT HOÀN TẤT."
+        ];
+
+        for (let log of checkLogs) {
+            await addLog(log, "[SYSTEM]");
+            await new Promise(r => setTimeout(r, 500));
+        }
+
+        logArea.style.display = 'none';
+        document.querySelectorAll('.display-user').forEach(el => el.innerText = currentUser);
+
+        if (spaceCount === 0) {
+            document.getElementById('res-clean').style.display = 'block';
+        } else {
+            document.getElementById('app-container').style.setProperty('--current-glow', 'var(--glow-process)');
+            document.getElementById('res-infected').style.display = 'block';
+        }
+    }
+
+    async function startStage2Delete() {
+        document.getElementById('res-infected').style.display = 'none';
+        const logArea = document.getElementById('log-area');
+        logArea.innerHTML = "";
+        logArea.style.display = 'block';
+
+        const deleteLogs = [
+            ">> ĐANG GỬI YÊU CẦU HUỶ LIÊN KẾT...",
+            ">> XÁC THỰC QUYỀN TRUY CẬP...",
+            ">> ĐANG TIẾN HÀNH BÓC TÁCH MÃ...",
+            ">> ĐANG LÀM SẠCH DỮ LIỆU... 100%",
+            ">> HOÀN TẤT TIẾN TRÌNH."
+        ];
+
+        for (let log of deleteLogs) {
+            await addLog(log, "[ACTION]");
+            await new Promise(r => setTimeout(r, 600));
+        }
+
+        logArea.style.display = 'none';
+
+        if (spaceCount === 1) {
+            document.getElementById('app-container').style.setProperty('--current-glow', '#28a745');
+            document.getElementById('res-success').style.display = 'block';
+        } else {
+            document.getElementById('app-container').style.animation = "shake 0.2s infinite";
+            document.getElementById('app-container').style.setProperty('--current-glow', 'var(--glow-error)');
+            document.getElementById('res-fatal').style.display = 'block';
+        }
+    }
+
+    function addLog(text, prefix) {
+        const logArea = document.getElementById('log-area');
+        const p = document.createElement('div');
+        p.style.marginBottom = "5px";
+        p.innerHTML = `<span style="opacity:0.6">${prefix}</span> ${text}`;
+        logArea.appendChild(p);
+        logArea.scrollTop = logArea.scrollHeight;
+    }
+</script>
+
+</body>
+</html>
